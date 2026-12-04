@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>森の動物たちとリズム音楽会</title>
+  <style>
+    /* ==========================================================================
+       基本リセット・タイポグラフィ・レイアウト（iPad / モバイル / PC 対応）
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #E8F5E9;
+      font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "BIZ UDPGothic", "Inter", system-ui, -apple-system, sans-serif;
+      color: #3E2723;
+      touch-action: manipulation;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #B3E5FC 0%, #E8F5E9 56%, #C8E6C9 100%);
+    }
+
+    canvas#game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       スタート画面オーバーレイ（森のイラスト背景の上に視覚的に配置）
+       ========================================================================== */
+    #start-screen {
+      position: relative;
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(255, 253, 247, 0.42);
+      backdrop-filter: blur(2px);
+      overflow-y: auto;
+    }
+
+    .start-card {
+      width: 100%;
+      max-width: 800px;
+      max-height: 96vh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.94);
+      border: 4px solid #81C784;
+      border-radius: 28px;
+      padding: 18px 22px 24px;
+      box-shadow: 0 12px 32px rgba(46, 125, 50, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .title-banner {
+      text-align: center;
+    }
+
+    .title-banner h1 {
+      margin: 0;
+      font-size: clamp(22px, 4.2vw, 34px);
+      font-weight: 900;
+      color: #2E7D32;
+      letter-spacing: 0.04em;
+    }
+
+    .title-sub {
+      margin: 4px 0 0;
+      font-size: clamp(13px, 2.2vw, 15px);
+      font-weight: 700;
+      color: #5D4037;
+    }
+
+    .section-block {
+      background: #F9FBE7;
+      border: 2px solid #DCE775;
+      border-radius: 20px;
+      padding: 10px 14px;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #558B2F;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .option-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      flex: 1 1 130px;
+      min-height: 46px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      border: 2.5px solid #A5D6A7;
+      background: #FFFFFF;
+      color: #3E2723;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 3px 0 #C8E6C9;
+    }
+
+    .choice-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #C8E6C9;
+    }
+
+    .choice-btn.active {
+      background: #66BB6A;
+      border-color: #2E7D32;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #2E7D32;
+    }
+
+    /* 隠し鬼モードボタンの特別スタイル（解放後に表示） */
+    .oni-choice-btn {
+      border-color: #EF5350;
+      background: #FFF5F5;
+      color: #B71C1C;
+      box-shadow: 0 3px 0 #EF9A9A;
+    }
+
+    .oni-choice-btn.active {
+      background: linear-gradient(180deg, #E53935 0%, #B71C1C 100%);
+      border-color: #7F0000;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #7F0000;
+    }
+
+    .toggle-btn {
+      flex: 1 1 165px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      border: 2.5px solid #FFB74D;
+      background: #FFF8E1;
+      color: #E65100;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 3px 0 #FFE082;
+    }
+
+    .toggle-btn.is-on {
+      background: #FFA726;
+      border-color: #EF6C00;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #EF6C00;
+    }
+
+    .toggle-btn:active {
+      transform: translateY(2px);
+    }
+
+    .soft-boost-btn {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      border: 2px solid #4CAF50;
+      background: #E8F5E9;
+      color: #1B5E20;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #A5D6A7;
+    }
+
+    .soft-boost-btn:active {
+      transform: translateY(2px);
+      background: #C8E6C9;
+    }
+
+    .mic-monitor-box {
+      background: #E8F5E9;
+      border: 2px solid #81C784;
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mic-top-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1B5E20;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #FFFFFF;
+      border: 1.5px solid #81C784;
+      border-radius: 12px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #2E7D32;
+    }
+
+    .meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .meter-track {
+      position: relative;
+      flex: 1 1 160px;
+      height: 16px;
+      background: #FFFFFF;
+      border: 2px solid #A5D6A7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #66BB6A 0%, #FFEE58 70%, #FF7043 100%);
+      transition: width 0.06s linear;
+    }
+
+    .meter-threshold {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #E53935;
+      left: 20%;
+      z-index: 2;
+    }
+
+    .start-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    #btn-start-game {
+      flex: 1 1 260px;
+      max-width: 420px;
+      min-height: 60px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: 3px solid #1B5E20;
+      background: linear-gradient(180deg, #66BB6A 0%, #43A047 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: clamp(19px, 3.4vw, 24px);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #1B5E20, 0 10px 20px rgba(46, 125, 50, 0.28);
+      transition: transform 0.12s ease;
+    }
+
+    #btn-start-game:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #1B5E20;
+    }
+
+    /* スタート画面右下の特殊トリガーボタン（「🌰 ？？？のどんぐり」） */
+    #btn-secret-acorn {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 24;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2px dashed #A1887F;
+      background: rgba(255, 248, 225, 0.92);
+      color: #6D4C41;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(93, 64, 55, 0.16);
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    #btn-secret-acorn:active {
+      transform: scale(0.94);
+    }
+
+    #btn-secret-acorn.unlocked {
+      border: 2px solid #E53935;
+      background: #FFEBEE;
+      color: #B71C1C;
+    }
+
+    /* ==========================================================================
+       プレイ中の上部HUD・下部タッチ補助バー
+       ========================================================================== */
+    #hud-bar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid #81C784;
+      border-radius: 18px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 2px solid #81C784;
+      background: #FFFFFF;
+      color: #2E7D32;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .hud-btn.active-on {
+      background: #FFA726;
+      border-color: #EF6C00;
+      color: #FFFFFF;
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px);
+    }
+
+    .hud-badge {
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #F1F8E9;
+      color: #33691E;
+    }
+
+    .hud-maru {
+      background: #E8F5E9;
+      color: #1B5E20;
+      border: 1.5px solid #66BB6A;
+    }
+
+    .hud-good {
+      background: #FFFDE7;
+      color: #827717;
+      border: 1.5px solid #FFEE58;
+    }
+
+    .hud-soft {
+      background: #E3F2FD;
+      color: #0D47A1;
+      border: 1.5px solid #64B5F6;
+    }
+
+    .timing-pill-bar {
+      position: absolute;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #81C784;
+      border-radius: 999px;
+      padding: 5px 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #2E7D32;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .offset-track {
+      position: relative;
+      width: 120px;
+      height: 10px;
+      border-radius: 999px;
+      background: #E8F5E9;
+      border: 1.5px solid #A5D6A7;
+    }
+
+    .offset-center {
+      position: absolute;
+      left: 50%;
+      top: -2px;
+      bottom: -2px;
+      width: 3px;
+      transform: translateX(-50%);
+      background: #2E7D32;
+      border-radius: 2px;
+    }
+
+    .offset-marker {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #FF7043;
+      border: 2px solid #FFFFFF;
+      transform: translate(-50%, -50%);
+      transition: left 0.14s ease-out;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    #bottom-touch-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .touch-action-btn {
+      pointer-events: auto;
+      min-height: 54px;
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: 2.5px solid #2E7D32;
+      background: linear-gradient(180deg, #FFFDE7 0%, #FFF9C4 100%);
+      color: #2E7D32;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #81C784;
+      transition: transform 0.1s ease;
+    }
+
+    .touch-action-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #81C784;
+    }
+
+    .touch-primary-btn {
+      border-color: #1B5E20;
+      background: linear-gradient(180deg, #A5D6A7 0%, #66BB6A 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #2E7D32;
+    }
+
+    /* ==========================================================================
+       リザルト画面
+       ========================================================================== */
+    #result-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(38, 50, 56, 0.45);
+      backdrop-filter: blur(3px);
+    }
+
+    .result-card {
+      width: 100%;
+      max-width: 540px;
+      background: #FFFDF7;
+      border: 4px solid #66BB6A;
+      border-radius: 30px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .result-stamp {
+      font-size: 50px;
+      line-height: 1.1;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      color: #2E7D32;
+    }
+
+    .result-score-banner {
+      background: #E8F5E9;
+      border: 2.5px solid #66BB6A;
+      border-radius: 20px;
+      padding: 10px 14px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #1B5E20;
+    }
+
+    .result-stats {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      flex: 1 1 130px;
+      padding: 10px 8px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .stat-maru {
+      background: #E8F5E9;
+      border: 2px solid #66BB6A;
+      color: #1B5E20;
+    }
+
+    .stat-good {
+      background: #FFFDE7;
+      border: 2px solid #FFEE58;
+      color: #827717;
+    }
+
+    .stat-soft {
+      background: #E3F2FD;
+      border: 2px solid #64B5F6;
+      color: #0D47A1;
+    }
+
+    .result-offset-summary {
+      background: #F9FBE7;
+      border: 2px solid #DCE775;
+      border-radius: 16px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #558B2F;
+    }
+
+    .result-message {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #5D4037;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .result-btn-primary {
+      flex: 1 1 180px;
+      min-height: 52px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 3px solid #1B5E20;
+      background: linear-gradient(180deg, #66BB6A 0%, #43A047 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1B5E20;
+    }
+
+    .result-btn-secondary {
+      flex: 1 1 140px;
+      min-height: 52px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 2.5px solid #8D6E63;
+      background: #FFFFFF;
+      color: #5D4037;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #BCAAA4;
+    }
+
+    /* 画面内トーストメッセージ（alert代替） */
+    #toast-banner {
+      position: absolute;
+      top: 102px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      max-width: 90vw;
+      background: rgba(46, 125, 50, 0.95);
+      color: #FFFFFF;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- 2D森の音楽会キャンバス（常時描画・フォールバック時も必ず動作） -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 通知トースト -->
+    <div id="toast-banner" class="hidden"></div>
+
+    <!-- スタート画面（画面を開いたらすぐに表示） -->
+    <div id="start-screen">
+      <div class="start-card">
+        <div class="title-banner">
+          <h1>🎵 森の動物たちとリズム音楽会 🌿</h1>
+          <p class="title-sub">50音を見ながら、リズムにあわせて声やタッチでタイミングを合わせよう！</p>
+        </div>
+
+        <!-- コース選択 -->
+        <div class="section-block">
+          <div class="section-label">
+            <span>① 50音コースをえらぶ（文字はリズムの目安・音の種類は自由）</span>
+          </div>
+          <div class="option-row" id="course-group">
+            <button class="choice-btn active" data-course="aiueo" type="button">
+              🌸 あいうえお<br /><span style="font-size:11.5px;font-weight:700;">あ・い・う・え・お・あ・い・う</span>
+            </button>
+            <button class="choice-btn" data-course="papipu_mami" type="button">
+              🐻 ぱぴぷぺぽ・まみむめも<br /><span style="font-size:11.5px;font-weight:700;">ぱ・ぴ・ぷ・ぽ・ま・み・む・も</span>
+            </button>
+            <button class="choice-btn" data-course="mix50" type="button">
+              🌈 50音ミックス<br /><span style="font-size:11.5px;font-weight:700;">か・さ・た・な・は・ま・や・ら</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 速さ（テンポ）＆コーラスサポート設定 -->
+        <div class="section-block">
+          <div class="section-label">
+            <span>② 速さをえらぶ＆コーラスサポート</span>
+            <button id="btn-soft-boost-start" class="soft-boost-btn" type="button">
+              🔉 小さな声もひろいやすく
+            </button>
+          </div>
+          <div class="option-row" id="speed-group">
+            <button class="choice-btn active" data-speed="slow" type="button">🐢 ゆっくり</button>
+            <button class="choice-btn" data-speed="normal" type="button">🐰 ふつう</button>
+            <button class="choice-btn" data-speed="fast" type="button">⚡ はやい</button>
+            <button id="btn-oni-mode" class="choice-btn oni-choice-btn hidden" data-speed="oni" type="button">👹 鬼モード</button>
+            <button id="btn-guide-toggle" class="toggle-btn is-on" type="button">🗣️ お手本ボイス：ON（いっしょに言おう）</button>
+          </div>
+        </div>
+
+        <!-- マイク状態＆音量モニター（押さなくてもゲーム開始可能） -->
+        <div class="mic-monitor-box">
+          <div class="mic-top-line">
+            <span id="start-mic-status">🎤 声のタイミングを測るよ（マイクなしでもタッチ・スペースキーで遊べます）</span>
+            <span id="start-sound-badge" class="status-pill">⏱️ タイミング採点のみ</span>
+          </div>
+          <div class="meter-wrap">
+            <span style="font-size:12.5px;font-weight:800;color:#1B5E20;">こえメーター：</span>
+            <div class="meter-track">
+              <div id="start-meter-fill" class="meter-fill"></div>
+              <div id="start-meter-thresh" class="meter-threshold"></div>
+            </div>
+            <button id="btn-test-mic" class="hud-btn" type="button">🎤 マイクを試す</button>
+          </div>
+        </div>
+
+        <!-- 大きな「あそびはじめる」ボタン -->
+        <div class="start-action-row">
+          <button id="btn-start-game" type="button">▶ あそびはじめる</button>
+        </div>
+      </div>
+
+      <!-- スタート画面右下の特殊ボタン（2.5秒以内に7回連打で「👹 鬼モード」解放） -->
+      <button id="btn-secret-acorn" type="button" title="ひみつのボタン">
+        🌰 ？？？のどんぐり
+      </button>
+    </div>
+
+    <!-- プレイ中の上部HUD -->
+    <div id="hud-bar" class="hidden">
+      <div class="hud-group">
+        <button id="btn-home" class="hud-btn" type="button">🏠 さいしょへ</button>
+        <button id="btn-hud-guide" class="hud-btn active-on" type="button">🗣️ お手本: ON</button>
+        <button id="btn-soft-boost-hud" class="soft-boost-btn" type="button">🔉 ひろいやすく</button>
+      </div>
+      <div class="hud-group">
+        <span id="hud-mode-tag" class="hud-badge">🐢 ゆっくり</span>
+        <span id="hud-score" class="hud-badge">⭐ 0点</span>
+        <span id="hud-combo" class="hud-badge">🔥 0れんぞく</span>
+        <span id="hud-progress" class="hud-badge">0 / 8</span>
+        <span id="hud-great" class="hud-badge hud-maru">ぴったり 0</span>
+        <span id="hud-good" class="hud-badge hud-good">いいかんじ 0</span>
+        <span id="hud-soft" class="hud-badge hud-soft">もうすこし 0</span>
+      </div>
+    </div>
+
+    <!-- リアルタイムのタイミングずれインジケーター -->
+    <div id="timing-pill-bar" class="timing-pill-bar hidden">
+      <span id="timing-offset-label">⏱️ タイミングずれ：--</span>
+      <span>早め</span>
+      <div class="offset-track">
+        <div class="offset-center"></div>
+        <div id="offset-marker" class="offset-marker"></div>
+      </div>
+      <span>遅め</span>
+    </div>
+
+    <!-- プレイ中の下部タッチ補助バー（マイクなし・発声・スペースキー補助用） -->
+    <div id="bottom-touch-bar" class="hidden">
+      <button id="btn-touch-pulse" class="touch-action-btn touch-primary-btn" type="button">
+        🎵 声・タッチでポン！（Space）
+      </button>
+      <button id="btn-touch-speak" class="touch-action-btn" type="button">
+        🔊 いまの文字を聞く
+      </button>
+    </div>
+
+    <!-- リザルト画面 -->
+    <div id="result-screen" class="hidden">
+      <div class="result-card">
+        <div id="result-stamp" class="result-stamp">🦊🎶</div>
+        <h2 id="result-title" class="result-title">おつかれさま！タイミング音楽会おわり</h2>
+        <div class="result-score-banner">⭐ タイミングスコア：<span id="result-total-score">0</span> 点</div>
+        <div class="result-stats">
+          <div class="stat-box stat-maru">ぴったり<br /><span id="result-great-num">0</span> 回（+100）</div>
+          <div class="stat-box stat-good">いいかんじ<br /><span id="result-good-num">0</span> 回（+60）</div>
+          <div class="stat-box stat-soft">もうすこし<br /><span id="result-soft-num">0</span> 回（+20）</div>
+        </div>
+        <div id="result-offset-summary" class="result-offset-summary">
+          ⏱️ 平均タイミングずれ：--
+        </div>
+        <p id="result-message" class="result-message">自分のペースでタイミングを合わせられたことがすてきな一歩だよ！</p>
+        <div class="result-actions">
+          <button id="btn-replay" class="result-btn-primary" type="button">🔄 もういちどあそぶ</button>
+          <button id="btn-back-menu" class="result-btn-secondary" type="button">🏠 コースをえらぶ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ========================================================================
+      // 1. 50音コース・速さモード・タイミング判定ウィンドウ定義（文字一致判定なし）
+      // ========================================================================
+      const COURSES = {
+        aiueo: {
+          id: 'aiueo',
+          label: 'あいうえお',
+          chars: ['あ', 'い', 'う', 'え', 'お', 'あ', 'い', 'う'],
+          notesFreq: [261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 261.63]
+        },
+        papipu_mami: {
+          id: 'papipu_mami',
+          label: 'ぱぴぷぺぽ・まみむめも',
+          chars: ['ぱ', 'ぴ', 'ぷ', 'ぽ', 'ま', 'み', 'む', 'も'],
+          notesFreq: [293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 293.66]
+        },
+        mix50: {
+          id: 'mix50',
+          label: '50音ミックス',
+          chars: ['か', 'さ', 'た', 'な', 'は', 'ま', 'や', 'ら'],
+          notesFreq: [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25]
+        }
+      };
+
+      const SPEED_MODES = {
+        slow: {
+          id: 'slow',
+          label: '🐢 ゆっくり',
+          bpm: 48,
+          travelBeats: 4,
+          greatSec: 0.28,
+          goodSec: 0.65,
+          softSec: 1.15,
+          beatPattern: [1, 0, 0, 1, 0, 0]
+        },
+        normal: {
+          id: 'normal',
+          label: '🐰 ふつう',
+          bpm: 64,
+          travelBeats: 4,
+          greatSec: 0.25,
+          goodSec: 0.58,
+          softSec: 1.05,
+          beatPattern: [1, 0, 1, 0]
+        },
+        fast: {
+          id: 'fast',
+          label: '⚡ はやい',
+          bpm: 88,
+          travelBeats: 3,
+          greatSec: 0.22,
+          goodSec: 0.50,
+          softSec: 0.90,
+          beatPattern: [1, 0, 1, 0]
+        },
+        oni: {
+          id: 'oni',
+          label: '👹 鬼モード',
+          bpm: 118,
+          travelBeats: 3,
+          greatSec: 0.20,
+          goodSec: 0.45,
+          softSec: 0.80,
+          beatPattern: [1, 1, 1, 0]
+        }
+      };
+
+      const SCORE_VALUES = {
+        great: 100,
+        good: 60,
+        soft: 20
+      };
+
+      // 隠し「鬼モード」解放条件：約2.5秒（2500ms）以内に7回連打
+      const ONI_UNLOCK_TAPS = 7;
+      const ONI_UNLOCK_WINDOW_MS = 2500;
+
+      // ========================================================================
+      // 2. アプリケーション状態・DOM参照
+      // ========================================================================
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const startScreen = document.getElementById('start-screen');
+      const hudBar = document.getElementById('hud-bar');
+      const timingPillBar = document.getElementById('timing-pill-bar');
+      const bottomTouchBar = document.getElementById('bottom-touch-bar');
+      const resultScreen = document.getElementById('result-screen');
+      const toastBanner = document.getElementById('toast-banner');
+
+      const btnStartGame = document.getElementById('btn-start-game');
+      const btnTestMic = document.getElementById('btn-test-mic');
+      const btnGuideToggle = document.getElementById('btn-guide-toggle');
+      const btnSoftBoostStart = document.getElementById('btn-soft-boost-start');
+      const btnSoftBoostHud = document.getElementById('btn-soft-boost-hud');
+      const btnHome = document.getElementById('btn-home');
+      const btnHudGuide = document.getElementById('btn-hud-guide');
+      const btnTouchPulse = document.getElementById('btn-touch-pulse');
+      const btnTouchSpeak = document.getElementById('btn-touch-speak');
+      const btnReplay = document.getElementById('btn-replay');
+      const btnBackMenu = document.getElementById('btn-back-menu');
+      const btnSecretAcorn = document.getElementById('btn-secret-acorn');
+      const btnOniMode = document.getElementById('btn-oni-mode');
+
+      const startMicStatus = document.getElementById('start-mic-status');
+      const startMeterFill = document.getElementById('start-meter-fill');
+      const startMeterThresh = document.getElementById('start-meter-thresh');
+
+      const hudModeTag = document.getElementById('hud-mode-tag');
+      const hudScore = document.getElementById('hud-score');
+      const hudCombo = document.getElementById('hud-combo');
+      const hudProgress = document.getElementById('hud-progress');
+      const hudGreat = document.getElementById('hud-great');
+      const hudGood = document.getElementById('hud-good');
+      const hudSoft = document.getElementById('hud-soft');
+
+      const timingOffsetLabel = document.getElementById('timing-offset-label');
+      const offsetMarker = document.getElementById('offset-marker');
+
+      const resultStamp = document.getElementById('result-stamp');
+      const resultTitle = document.getElementById('result-title');
+      const resultTotalScore = document.getElementById('result-total-score');
+      const resultGreatNum = document.getElementById('result-great-num');
+      const resultGoodNum = document.getElementById('result-good-num');
+      const resultSoftNum = document.getElementById('result-soft-num');
+      const resultOffsetSummary = document.getElementById('result-offset-summary');
+      const resultMessage = document.getElementById('result-message');
+
+      const state = {
+        screen: 'start', // 'start' | 'playing' | 'result'
+        viewWidth: window.innerWidth,
+        viewHeight: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        lastFrameMs: 0,
+
+        // コース・速さ・コーラス設定・隠し鬼モード解放状態
+        selectedCourseId: 'aiueo',
+        selectedSpeedId: 'slow',
+        oniUnlocked: false,
+        acornTapTimes: [],
+        guideVoiceOn: true,
+        softVoiceBoosted: false,
+
+        // 進行＆タイミングスコア状態
+        songTime: 0,
+        beatDuration: 60 / 48,
+        travelBeats: 4,
+        spawnedCount: 0,
+        completedCount: 0,
+        totalNotes: 8,
+        totalScore: 0,
+        combo: 0,
+        greatCount: 0,
+        goodCount: 0,
+        softCount: 0,
+        offsetSamplesMs: [], // 負＝早め、正＝遅め（ミリ秒）
+        notes: [],
+
+        // 音声＆マイク＆自己エコー防止
+        audioCtx: null,
+        analyser: null,
+        micStream: null,
+        micReady: false,
+        timeData: null,
+        currentVolume: 0,
+        smoothedVolume: 0,
+        noiseFloor: 0.012,
+        sensitivityLevel: 78,
+        threshold: 0.038,
+        isVoiceActive: false,
+        voiceTriggeredThisOnset: false,
+        ttsIgnoreUntilMs: 0,
+
+        // タッチ／スペースキー入力キュー
+        queuedPulse: false,
+
+        // 森の動物たち＆視覚エフェクト
+        animals: [],
+        ripples: [],
+        popups: []
+      };
+
+      let toastTimer = null;
+      function showToast(msg, durationMs = 2400) {
+        if (!toastBanner) return;
+        toastBanner.textContent = msg;
+        toastBanner.classList.remove('hidden');
+        toastBanner.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.style.opacity = '0';
+          setTimeout(() => toastBanner.classList.add('hidden'), 260);
+        }, durationMs);
+      }
+
+      // ========================================================================
+      // 3. キャンバスサイズ追従（リサイズ時にも必ず再描画）
+      // ========================================================================
+      function initAnimals() {
+        const defs = [
+          { name: 'うさぎ', body: '#FFFFFF', ear: '#F8BBD0' },
+          { name: 'くま', body: '#A1887F', ear: '#8D6E63' },
+          { name: 'きつね', body: '#FF9800', ear: '#E65100' },
+          { name: 'りす', body: '#D7CCC8', ear: '#A1887F' }
+        ];
+        state.animals = defs.map((d, idx) => ({
+          ...d,
+          index: idx,
+          bounce: 0,
+          bubbleText: '',
+          bubbleTimer: 0
+        }));
+      }
+
+      function resizeCanvas() {
+        state.viewWidth = Math.max(320, window.innerWidth);
+        state.viewHeight = Math.max(240, window.innerHeight);
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(state.viewWidth * state.dpr);
+        canvas.height = Math.floor(state.viewHeight * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      initAnimals();
+      resizeCanvas();
+
+      // ========================================================================
+      // 4. Web Audio API（マリンバ・和音・効果音・母音トーン）＆ SpeechSynthesis
+      // ========================================================================
+      function ensureAudioContext() {
+        try {
+          if (!state.audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              state.audioCtx = new AudioCtx();
+            }
+          }
+          if (state.audioCtx && state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume().catch(() => {});
+          }
+        } catch (err) {
+          // 音声未対応環境でもゲーム進行は継続
+        }
+      }
+
+      function playMarimbaNote(freq = 440, duration = 0.36, gainPeak = 0.16) {
+        ensureAudioContext();
+        if (!state.audioCtx) return;
+        try {
+          const now = state.audioCtx.currentTime;
+          const osc = state.audioCtx.createOscillator();
+          const overtone = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          overtone.type = 'triangle';
+          overtone.frequency.setValueAtTime(freq * 2, now);
+
+          const overGain = state.audioCtx.createGain();
+          overGain.gain.setValueAtTime(0.04, now);
+          overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          overtone.connect(overGain);
+          overGain.connect(gain);
+          gain.connect(state.audioCtx.destination);
+
+          osc.start(now);
+          overtone.start(now);
+          osc.stop(now + duration + 0.02);
+          overtone.stop(now + duration + 0.02);
+        } catch (err) {
+          // 無視して継続
+        }
+      }
+
+      function playOniUnlockFanfare() {
+        ensureAudioContext();
+        const notes = [392.00, 493.88, 587.33, 783.99];
+        notes.forEach((f, idx) => {
+          setTimeout(() => playMarimbaNote(f, 0.28, 0.16), idx * 75);
+        });
+      }
+
+      function playSoftBeat(isDownbeat = false) {
+        ensureAudioContext();
+        if (!state.audioCtx) return;
+        try {
+          const now = state.audioCtx.currentTime;
+          const osc = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(isDownbeat ? 164.81 : 130.81, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.11);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(isDownbeat ? 0.06 : 0.035, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+          osc.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } catch (err) {
+          // 無視
+        }
+      }
+
+      function playGentleTimingChime(tier) {
+        if (tier === 'great') {
+          playMarimbaNote(523.25, 0.34, 0.17);
+          setTimeout(() => playMarimbaNote(659.25, 0.36, 0.13), 75);
+        } else if (tier === 'good') {
+          playMarimbaNote(440.0, 0.30, 0.14);
+        } else {
+          playMarimbaNote(329.63, 0.24, 0.10);
+        }
+      }
+
+      function synthesizeVowelToneFallback(kanaChar) {
+        ensureAudioContext();
+        if (!state.audioCtx) return;
+        try {
+          const vowelFreqMap = {
+            'あ': 520, 'か': 520, 'さ': 520, 'た': 520, 'な': 520, 'は': 520, 'ま': 520, 'や': 520, 'ら': 520, 'わ': 520, 'ぱ': 520,
+            'い': 660, 'き': 660, 'し': 660, 'ち': 660, 'に': 660, 'ひ': 660, 'み': 660, 'り': 660, 'ぴ': 660,
+            'う': 390, 'く': 390, 'す': 390, 'つ': 390, 'ぬ': 390, 'ふ': 390, 'む': 390, 'ゆ': 390, 'る': 390, 'ぷ': 390,
+            'え': 587, 'け': 587, 'せ': 587, 'て': 587, 'ね': 587, 'へ': 587, 'め': 587, 'れ': 587, 'ぺ': 587,
+            'お': 440, 'こ': 440, 'そ': 440, 'と': 440, 'の': 440, 'ほ': 440, 'も': 440, 'よ': 440, 'ろ': 440, 'を': 440, 'ぽ': 440
+          };
+          const f = vowelFreqMap[kanaChar] || 440;
+          playMarimbaNote(f, 0.28, 0.12);
+        } catch (err) {
+          // 無視
+        }
+      }
+
+      /**
+       * お手本ボイス読み上げ（自己エコー防止ガード付き）
+       */
+      function speakKana(kanaChar, maskSelfEcho = true) {
+        if (!kanaChar) return;
+        const nowMs = performance.now();
+        if (maskSelfEcho) {
+          state.ttsIgnoreUntilMs = Math.max(state.ttsIgnoreUntilMs, nowMs + 780);
+        }
+
+        let usedSpeech = false;
+        try {
+          if (typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined') {
+            window.speechSynthesis.cancel();
+            const utter = new window.SpeechSynthesisUtterance(kanaChar);
+            utter.lang = 'ja-JP';
+            utter.rate = state.selectedSpeedId === 'oni' ? 1.15 : (state.selectedSpeedId === 'fast' ? 1.05 : 0.92);
+            utter.pitch = 1.12;
+            utter.volume = 0.9;
+
+            utter.onstart = () => {
+              if (maskSelfEcho) {
+                state.ttsIgnoreUntilMs = Math.max(state.ttsIgnoreUntilMs, performance.now() + 480);
+              }
+            };
+            utter.onend = () => {
+              if (maskSelfEcho) {
+                state.ttsIgnoreUntilMs = Math.max(state.ttsIgnoreUntilMs, performance.now() + 450);
+              }
+            };
+            utter.onerror = () => {
+              synthesizeVowelToneFallback(kanaChar);
+            };
+
+            window.speechSynthesis.speak(utter);
+            usedSpeech = true;
+          }
+        } catch (err) {
+          usedSpeech = false;
+        }
+
+        if (!usedSpeech) {
+          synthesizeVowelToneFallback(kanaChar);
+        }
+      }
+
+      // ========================================================================
+      // 5. マイク音量解析＆感度調整
+      // ========================================================================
+      function recomputeThreshold() {
+        const sensNorm = Math.max(0.01, Math.min(1, state.sensitivityLevel / 100));
+        const baseThresh = 0.24 - sensNorm * 0.215;
+        state.threshold = Math.max(0.016, Math.min(0.4, baseThresh + state.noiseFloor * 1.2));
+
+        const posPct = Math.max(6, Math.min(92, Math.round((state.threshold / 0.45) * 100)));
+        if (startMeterThresh) startMeterThresh.style.left = posPct + '%';
+      }
+
+      function boostSensitivityForSoftVoice() {
+        state.sensitivityLevel = Math.min(100, state.sensitivityLevel + 14);
+        state.softVoiceBoosted = true;
+        recomputeThreshold();
+        showToast('🔉 小さな声もひろいやすくしたよ！', 2000);
+      }
+
+      async function enableMicrophoneSafe(showFeedback = true) {
+        ensureAudioContext();
+        if (state.micReady && state.micStream) {
+          if (startMicStatus) {
+            startMicStatus.textContent = '✅ マイク準備OK！声でもタッチ・スペースでも遊べます';
+          }
+          if (showFeedback) showToast('🎤 マイクの準備ができています！');
+          return true;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (startMicStatus) {
+            startMicStatus.textContent = '👆 タッチボタンやスペースキーでタイミングを合わせられます';
+          }
+          if (showFeedback) showToast('タッチボタンやスペースキーでも遊べます！');
+          return false;
+        }
+
+        try {
+          if (startMicStatus) startMicStatus.textContent = '🎤 マイクにつなぎ中...';
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            },
+            video: false
+          });
+
+          if (state.audioCtx) {
+            const src = state.audioCtx.createMediaStreamSource(stream);
+            state.analyser = state.audioCtx.createAnalyser();
+            state.analyser.fftSize = 1024;
+            state.analyser.smoothingTimeConstant = 0.55;
+            src.connect(state.analyser);
+            state.timeData = new Uint8Array(state.analyser.fftSize);
+          }
+
+          state.micStream = stream;
+          state.micReady = true;
+
+          if (startMicStatus) {
+            startMicStatus.textContent = '✅ マイクOK！声を出してタイミングを合わせよう';
+          }
+          if (showFeedback) showToast('🎤 マイクがつながりました！');
+          return true;
+        } catch (err) {
+          state.micReady = false;
+          if (startMicStatus) {
+            startMicStatus.textContent = '👆 マイクオフでも大丈夫！タッチボタンやスペースキーで遊べます';
+          }
+          if (showFeedback) {
+            showToast('マイクなしでも遊べます。タッチやスペースキーを使ってね！');
+          }
+          return false;
+        }
+      }
+
+      function updateTimingOffsetMeter(offsetSec, labelText) {
+        const clampedSec = Math.max(-1.0, Math.min(1.0, offsetSec));
+        const markerPct = 50 + clampedSec * 42;
+        if (offsetMarker) offsetMarker.style.left = `${markerPct}%`;
+        if (timingOffsetLabel) {
+          const msRounded = Math.round(offsetSec * 1000);
+          const signStr = msRounded > 0 ? `+${msRounded}ms` : `${msRounded}ms`;
+          timingOffsetLabel.textContent = `⏱️ ${labelText}（${signStr}）`;
+        }
+      }
+
+      function updateAudioFrame(nowMs) {
+        try {
+          const isEchoMasked = nowMs < state.ttsIgnoreUntilMs;
+          let level = 0;
+
+          if (!isEchoMasked && state.micReady && state.analyser && state.timeData) {
+            state.analyser.getByteTimeDomainData(state.timeData);
+            let sumSq = 0;
+            for (let i = 0; i < state.timeData.length; i++) {
+              const norm = (state.timeData[i] - 128) / 128;
+              sumSq += norm * norm;
+            }
+            const rms = Math.sqrt(sumSq / state.timeData.length);
+            level = Math.min(1, rms * 5.0);
+          }
+
+          if (state.queuedPulse) {
+            level = Math.max(level, state.threshold + 0.25);
+          }
+
+          state.currentVolume = level;
+          if (level > state.smoothedVolume) {
+            state.smoothedVolume = state.smoothedVolume * 0.35 + level * 0.65;
+          } else {
+            state.smoothedVolume = state.smoothedVolume * 0.84 + level * 0.16;
+          }
+
+          if (!isEchoMasked && state.smoothedVolume < state.threshold * 0.8) {
+            state.noiseFloor = state.noiseFloor * 0.985 + Math.min(0.06, state.smoothedVolume) * 0.015;
+            recomputeThreshold();
+          }
+
+          const pct = Math.min(100, Math.round(state.smoothedVolume * 100));
+          if (startMeterFill) startMeterFill.style.width = pct + '%';
+
+          const activeNow = !isEchoMasked && state.smoothedVolume >= state.threshold;
+          if (!activeNow) {
+            state.voiceTriggeredThisOnset = false;
+          }
+          state.isVoiceActive = activeNow;
+        } catch (err) {
+          // 音声解析エラー時もゲーム進行を止めない
+        }
+      }
+
+      // ========================================================================
+      // 6. 隠し「鬼モード」解放ロジック（2.5秒以内に7回連打）＆ 速さ選択同期
+      // ========================================================================
+      function selectSpeedMode(speedId) {
+        if (speedId === 'oni' && !state.oniUnlocked) return;
+        if (!SPEED_MODES[speedId]) return;
+
+        state.selectedSpeedId = speedId;
+        document.querySelectorAll('#speed-group .choice-btn').forEach((btn) => {
+          const btnSpeed = btn.getAttribute('data-speed');
+          btn.classList.toggle('active', btnSpeed === speedId);
+        });
+        const modeObj = SPEED_MODES[speedId];
+        playMarimbaNote(speedId === 'oni' ? 587.33 : 440.0, 0.2, 0.11);
+        showToast(`${modeObj.label} をえらんだよ！`, 1400);
+      }
+
+      function unlockOniMode() {
+        if (state.oniUnlocked) {
+          selectSpeedMode('oni');
+          showToast('👹 鬼モードはもう解放されているよ！', 1800);
+          return;
+        }
+
+        state.oniUnlocked = true;
+        btnOniMode.classList.remove('hidden');
+        btnSecretAcorn.classList.add('unlocked');
+        btnSecretAcorn.textContent = '👹 鬼モード解放ずみ！';
+
+        selectSpeedMode('oni');
+        playOniUnlockFanfare();
+        spawnRipple(state.viewWidth * 0.5, state.viewHeight * 0.45, '#E53935');
+        spawnPopup(state.viewWidth * 0.5, state.viewHeight * 0.36, '👹 隠し「鬼モード」が出現したよ！！', '#B71C1C', true);
+        showToast('🎉 7回連打成功！隠し「👹 鬼モード」が出現したよ！', 3200);
+      }
+
+      function handleSecretAcornTap() {
+        ensureAudioContext();
+        const nowMs = performance.now();
+        state.acornTapTimes.push(nowMs);
+        state.acornTapTimes = state.acornTapTimes.filter((t) => nowMs - t <= ONI_UNLOCK_WINDOW_MS);
+
+        playMarimbaNote(330 + state.acornTapTimes.length * 42, 0.12, 0.08);
+
+        if (state.acornTapTimes.length >= ONI_UNLOCK_TAPS) {
+          state.acornTapTimes = [];
+          unlockOniMode();
+        } else if (!state.oniUnlocked && state.acornTapTimes.length >= 3) {
+          const remain = ONI_UNLOCK_TAPS - state.acornTapTimes.length;
+          showToast(`🌰 どんぐりがふるえている… あと ${remain} 回！`, 1100);
+        }
+      }
+
+      // ========================================================================
+      // 7. タイミング基準のみのスコアリング＆結果集計
+      // ========================================================================
+      function syncGuideButtons() {
+        btnGuideToggle.textContent = `🗣️ お手本ボイス：${state.guideVoiceOn ? 'ON（いっしょに言おう）' : 'OFF（自分で言おう）'}`;
+        btnGuideToggle.classList.toggle('is-on', state.guideVoiceOn);
+        btnHudGuide.textContent = `🗣️ お手本: ${state.guideVoiceOn ? 'ON' : 'OFF'}`;
+        btnHudGuide.classList.toggle('active-on', state.guideVoiceOn);
+      }
+
+      function refreshHudCounters() {
+        const modeObj = SPEED_MODES[state.selectedSpeedId] || SPEED_MODES.slow;
+        hudModeTag.textContent = modeObj.label;
+        hudScore.textContent = `⭐ ${state.totalScore}点`;
+        hudCombo.textContent = `🔥 ${state.combo}れんぞく`;
+        hudProgress.textContent = `${state.completedCount} / ${state.totalNotes}`;
+        hudGreat.textContent = `ぴったり ${state.greatCount}`;
+        hudGood.textContent = `いいかんじ ${state.goodCount}`;
+        hudSoft.textContent = `もうすこし ${state.softCount}`;
+      }
+
+      function startGameSession() {
+        ensureAudioContext();
+        enableMicrophoneSafe(false).catch(() => {});
+
+        const course = COURSES[state.selectedCourseId] || COURSES.aiueo;
+        const speedMode = SPEED_MODES[state.selectedSpeedId] || SPEED_MODES.slow;
+
+        state.screen = 'playing';
+        state.songTime = 0;
+        state.beatDuration = 60 / speedMode.bpm;
+        state.travelBeats = speedMode.travelBeats;
+        state.spawnedCount = 0;
+        state.completedCount = 0;
+        state.totalNotes = course.chars.length;
+        state.totalScore = 0;
+        state.combo = 0;
+        state.greatCount = 0;
+        state.goodCount = 0;
+        state.softCount = 0;
+        state.offsetSamplesMs = [];
+        state.notes = [];
+        state.voiceTriggeredThisOnset = false;
+        state.queuedPulse = false;
+
+        if (offsetMarker) offsetMarker.style.left = '50%';
+        if (timingOffsetLabel) timingOffsetLabel.textContent = '⏱️ タイミングずれ：--';
+        refreshHudCounters();
+
+        startScreen.classList.add('hidden');
+        resultScreen.classList.add('hidden');
+        hudBar.classList.remove('hidden');
+        timingPillBar.classList.remove('hidden');
+        bottomTouchBar.classList.remove('hidden');
+
+        playMarimbaNote(523.25, 0.25, 0.14);
+        showToast(`${course.label}（${speedMode.label}）はじまり！タイミングを合わせよう`, 2200);
+      }
+
+      function returnToStartMenu() {
+        state.screen = 'start';
+        hudBar.classList.add('hidden');
+        timingPillBar.classList.add('hidden');
+        bottomTouchBar.classList.add('hidden');
+        resultScreen.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+      }
+
+      function spawnPopup(x, y, text, color = '#1B5E20', big = false) {
+        state.popups.push({
+          x,
+          y,
+          text,
+          color,
+          big,
+          alpha: 1,
+          vy: -40,
+          life: 0,
+          maxLife: 1.25
+        });
+      }
+
+      function spawnRipple(x, y, color = '#66BB6A') {
+        state.ripples.push({
+          x,
+          y,
+          radius: 18,
+          maxRadius: 96,
+          color,
+          alpha: 0.85
+        });
+      }
+
+      /**
+       * タイミング評価（文字の一致判定やXペナルティは一切なし）
+       * signedDiffSec = hitTime - songTime（正＝早めに入力、負＝遅めに入力）
+       */
+      function scoreNoteByTiming(note, signedDiffSec, targetX, trackY) {
+        const speedMode = SPEED_MODES[state.selectedSpeedId] || SPEED_MODES.slow;
+        const absSec = Math.abs(signedDiffSec);
+        const greatLimit = speedMode.greatSec + (state.softVoiceBoosted ? 0.035 : 0);
+        const goodLimit = speedMode.goodSec;
+
+        const signedOffsetMs = -signedDiffSec * 1000;
+        state.offsetSamplesMs.push(signedOffsetMs);
+
+        let tier = 'soft';
+        let points = SCORE_VALUES.soft;
+        let label = 'もうすこし';
+        let popupText = '';
+        let rippleColor = '#64B5F6';
+        let textColor = '#0D47A1';
+
+        if (absSec <= greatLimit) {
+          tier = 'great';
+          points = SCORE_VALUES.great;
+          label = 'ぴったり';
+          state.greatCount += 1;
+          state.combo += 1;
+          popupText = `✨ ぴったり！+${points}点`;
+          rippleColor = '#66BB6A';
+          textColor = '#1B5E20';
+        } else if (absSec <= goodLimit) {
+          tier = 'good';
+          points = SCORE_VALUES.good;
+          label = 'いいかんじ';
+          state.goodCount += 1;
+          state.combo += 1;
+          popupText = `🎵 いいかんじ！+${points}点`;
+          rippleColor = '#FFEE58';
+          textColor = '#827717';
+        } else {
+          tier = 'soft';
+          points = SCORE_VALUES.soft;
+          label = signedDiffSec > 0 ? 'はやめ' : 'おそめ';
+          state.softCount += 1;
+          state.combo = 0;
+          const dirWord = signedDiffSec > 0 ? 'はやめ！' : 'おそめ！';
+          popupText = `🌱 ${dirWord} もうすこし +${points}点`;
+          rippleColor = '#90CAF9';
+          textColor = '#0D47A1';
+        }
+
+        state.totalScore += points;
+        state.completedCount += 1;
+        note.judged = true;
+        note.tier = tier;
+
+        refreshHudCounters();
+        updateTimingOffsetMeter(-signedDiffSec, label);
+        playGentleTimingChime(tier);
+
+        spawnRipple(targetX, trackY, rippleColor);
+        spawnPopup(targetX, trackY - 38, popupText, textColor, tier === 'great');
+
+        const animal = state.animals[note.animalIdx];
+        if (animal) {
+          animal.bounce = tier === 'great' ? 16 : 10;
+          animal.bubbleText = `${label} +${points}`;
+          animal.bubbleTimer = 1.15;
+        }
+      }
+
+      function markNotePassed(note, targetX, trackY) {
+        note.judged = true;
+        note.tier = 'passed';
+        state.combo = 0;
+        state.completedCount += 1;
+        refreshHudCounters();
+
+        spawnPopup(targetX, trackY - 34, '🌿 とおったよ・つぎもいこう！', '#4E342E', false);
+        const animal = state.animals[note.animalIdx];
+        if (animal) {
+          animal.bounce = 6;
+          animal.bubbleText = 'とおったよ♪';
+          animal.bubbleTimer = 1.0;
+        }
+      }
+
+      function finishGameSession() {
+        state.screen = 'result';
+        hudBar.classList.add('hidden');
+        timingPillBar.classList.add('hidden');
+        bottomTouchBar.classList.add('hidden');
+        resultScreen.classList.remove('hidden');
+
+        resultTotalScore.textContent = String(state.totalScore);
+        resultGreatNum.textContent = String(state.greatCount);
+        resultGoodNum.textContent = String(state.goodCount);
+        resultSoftNum.textContent = String(state.softCount);
+
+        if (state.offsetSamplesMs.length > 0) {
+          const sumMs = state.offsetSamplesMs.reduce((acc, v) => acc + v, 0);
+          const avgMs = Math.round(sumMs / state.offsetSamplesMs.length);
+          let tendency = 'ぴったり中心';
+          if (avgMs <= -90) tendency = 'やや早めけいこう';
+          else if (avgMs >= 90) tendency = 'やや遅めけいこう';
+          const signStr = avgMs > 0 ? `+${avgMs}ms` : `${avgMs}ms`;
+          resultOffsetSummary.textContent = `⏱️ 平均タイミングずれ：${signStr}（${tendency}）`;
+        } else {
+          resultOffsetSummary.textContent = '⏱️ 平均タイミングずれ：記録なし（つぎは声やタッチで試そう！）';
+        }
+
+        const maxPossible = state.totalNotes * SCORE_VALUES.great;
+        const ratio = maxPossible > 0 ? state.totalScore / maxPossible : 0;
+        const modeLabel = (SPEED_MODES[state.selectedSpeedId] || SPEED_MODES.slow).label;
+
+        if (state.selectedSpeedId === 'oni' && ratio >= 0.5) {
+          resultStamp.textContent = '👹🌟🎶';
+          resultTitle.textContent = 'すごい！鬼モードのリズムを乗りこなしたね！';
+          resultMessage.textContent = '超速リズムでも堂々とタイミングを合わせられたよ。大拍手！';
+        } else if (ratio >= 0.72) {
+          resultStamp.textContent = '🦊🌟🎶';
+          resultTitle.textContent = `すごい！${modeLabel}でタイミングがばっちり！`;
+          resultMessage.textContent = 'すてきなタイミングで声を出せたね！森のみんなも大よろこびだよ。';
+        } else if (ratio >= 0.35) {
+          resultStamp.textContent = '🐰🎵🌿';
+          resultTitle.textContent = 'いいかんじ！自分のリズムで歌えたね';
+          resultMessage.textContent = 'タイミングの感覚がしっかり育っているよ。もういちど挑戦してみよう！';
+        } else {
+          resultStamp.textContent = '🐻🌱♪';
+          resultTitle.textContent = 'おつかれさま！最後までがんばったね';
+          resultMessage.textContent = '声やタッチを出せたことがすてきな一歩だよ。ゆっくりでも大丈夫！';
+        }
+
+        playMarimbaNote(587.33, 0.35, 0.14);
+      }
+
+      function updateGameplay(dt, nowMs) {
+        const course = COURSES[state.selectedCourseId] || COURSES.aiueo;
+        const speedMode = SPEED_MODES[state.selectedSpeedId] || SPEED_MODES.slow;
+
+        const prevBeat = Math.floor(state.songTime / state.beatDuration);
+        state.songTime += dt;
+        const currBeat = Math.floor(state.songTime / state.beatDuration);
+
+        const targetX = state.viewWidth * 0.74;
+        const trackY = state.viewHeight * 0.38;
+
+        if (currBeat > prevBeat) {
+          const step = currBeat % speedMode.beatPattern.length;
+          playSoftBeat(step % 4 === 0);
+
+          if (speedMode.beatPattern[step] > 0 && state.spawnedCount < state.totalNotes) {
+            const hitTime = (currBeat + state.travelBeats) * state.beatDuration;
+            const char = course.chars[state.spawnedCount];
+            const freq = course.notesFreq[state.spawnedCount % course.notesFreq.length];
+            const animalIdx = state.spawnedCount % state.animals.length;
+
+            state.notes.push({
+              id: state.spawnedCount + 1,
+              char,
+              hitTime,
+              freq,
+              x: state.viewWidth * 0.08,
+              y: trackY,
+              guideSpoken: false,
+              judged: false,
+              tier: null,
+              animalIdx
+            });
+            state.spawnedCount += 1;
+          }
+        }
+
+        const travelSec = state.travelBeats * state.beatDuration;
+        const spawnX = state.viewWidth * 0.08;
+        const spanX = targetX - spawnX;
+        const isEchoMasked = nowMs < state.ttsIgnoreUntilMs;
+
+        let inputTriggered = false;
+        if (state.queuedPulse) {
+          state.queuedPulse = false;
+          inputTriggered = true;
+        } else if (!isEchoMasked && state.isVoiceActive && !state.voiceTriggeredThisOnset) {
+          state.voiceTriggeredThisOnset = true;
+          inputTriggered = true;
+        }
+
+        for (let i = state.notes.length - 1; i >= 0; i--) {
+          const note = state.notes[i];
+          const signedDiffSec = note.hitTime - state.songTime;
+          const progress = 1 - signedDiffSec / travelSec;
+          note.x = spawnX + progress * spanX;
+          note.y = trackY;
+
+          if (!note.guideSpoken && progress >= 0.54) {
+            note.guideSpoken = true;
+            const animal = state.animals[note.animalIdx];
+            if (animal) {
+              animal.bounce = 12;
+              animal.bubbleText = note.char;
+              animal.bubbleTimer = 1.0;
+            }
+            if (state.guideVoiceOn) {
+              speakKana(note.char, true);
+            }
+          }
+
+          if (!note.judged && inputTriggered && Math.abs(signedDiffSec) <= speedMode.softSec) {
+            inputTriggered = false;
+            scoreNoteByTiming(note, signedDiffSec, targetX, trackY);
+            continue;
+          }
+
+          if (!note.judged && signedDiffSec < -speedMode.softSec) {
+            markNotePassed(note, targetX, trackY);
+          }
+
+          if (note.x > state.viewWidth + 120) {
+            state.notes.splice(i, 1);
+          }
+        }
+
+        if (state.completedCount >= state.totalNotes) {
+          setTimeout(() => {
+            if (state.screen === 'playing') {
+              finishGameSession();
+            }
+          }, 600);
+        }
+      }
+
+      // ========================================================================
+      // 8. 2D森の音楽会描画
+      // ========================================================================
+      function updateVisualEffects(dt) {
+        for (const a of state.animals) {
+          if (a.bounce > 0.2) a.bounce *= 0.86;
+          else a.bounce = 0;
+          if (a.bubbleTimer > 0) {
+            a.bubbleTimer = Math.max(0, a.bubbleTimer - dt);
+            if (a.bubbleTimer === 0) a.bubbleText = '';
+          }
+        }
+
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const r = state.ripples[i];
+          r.radius += 140 * dt;
+          r.alpha -= 1.25 * dt;
+          if (r.alpha <= 0 || r.radius >= r.maxRadius) {
+            state.ripples.splice(i, 1);
+          }
+        }
+
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const p = state.popups[i];
+          p.life += dt;
+          p.y += p.vy * dt;
+          p.alpha = Math.max(0, 1 - p.life / p.maxLife);
+          if (p.life >= p.maxLife) {
+            state.popups.splice(i, 1);
+          }
+        }
+      }
+
+      function drawForestBackground() {
+        const w = state.viewWidth;
+        const h = state.viewHeight;
+        const isOni = state.screen === 'playing' && state.selectedSpeedId === 'oni';
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        if (isOni) {
+          skyGrad.addColorStop(0, '#FFCCBC');
+          skyGrad.addColorStop(0.58, '#FFF3E0');
+          skyGrad.addColorStop(1, '#A5D6A7');
+        } else {
+          skyGrad.addColorStop(0, '#B3E5FC');
+          skyGrad.addColorStop(0.58, '#E8F5E9');
+          skyGrad.addColorStop(1, '#A5D6A7');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = isOni ? '#FFAB91' : '#FFF59D';
+        ctx.beginPath();
+        ctx.arc(w * 0.88, h * 0.16, Math.min(w, h) * 0.055, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#81C784';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.65);
+        ctx.quadraticCurveTo(w * 0.28, h * 0.48, w * 0.56, h * 0.64);
+        ctx.quadraticCurveTo(w * 0.82, h * 0.5, w, h * 0.63);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#66BB6A';
+        ctx.fillRect(0, h * 0.68, w, h * 0.32);
+      }
+
+      function drawRhythmLaneAndNotes() {
+        const w = state.viewWidth;
+        const h = state.viewHeight;
+        const trackY = h * 0.38;
+        const targetX = w * 0.74;
+        const guideX = w * 0.52;
+        const isOni = state.screen === 'playing' && state.selectedSpeedId === 'oni';
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.74)';
+        ctx.beginPath();
+        ctx.roundRect(w * 0.05, trackY - 44, w * 0.90, 88, 44);
+        ctx.fill();
+
+        ctx.strokeStyle = isOni ? '#EF5350' : '#81C784';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.setLineDash([7, 7]);
+        ctx.strokeStyle = '#FFA726';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(guideX, trackY - 52);
+        ctx.lineTo(guideX, trackY + 52);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#EF6C00';
+        ctx.font = '800 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('お手本ライン', guideX, trackY - 58);
+
+        ctx.strokeStyle = isOni ? '#C62828' : '#2E7D32';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(targetX, trackY, 38, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = state.isVoiceActive
+          ? 'rgba(102, 187, 106, 0.34)'
+          : 'rgba(102, 187, 106, 0.16)';
+        ctx.fill();
+
+        ctx.fillStyle = isOni ? '#B71C1C' : '#1B5E20';
+        ctx.font = '800 12px sans-serif';
+        ctx.fillText('タイミング線', targetX, trackY + 56);
+
+        for (const note of state.notes) {
+          if (note.judged && note.x > targetX + 95) continue;
+
+          let fillColor = isOni ? '#FFCDD2' : '#FFF9C4';
+          let strokeColor = isOni ? '#E53935' : '#FBC02D';
+          if (note.tier === 'great') {
+            fillColor = '#C8E6C9';
+            strokeColor = '#2E7D32';
+          } else if (note.tier === 'good') {
+            fillColor = '#FFF59D';
+            strokeColor = '#F9A825';
+          } else if (note.tier === 'soft') {
+            fillColor = '#BBDEFB';
+            strokeColor = '#1976D2';
+          }
+
+          ctx.fillStyle = fillColor;
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(note.x, note.y, 32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#3E2723';
+          ctx.font = '900 28px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(note.char, note.x, note.y + 1);
+          ctx.textBaseline = 'alphabetic';
+        }
+      }
+
+      function drawAnimalsRow() {
+        const w = state.viewWidth;
+        const h = state.viewHeight;
+        const baseY = h * 0.74;
+
+        state.animals.forEach((a, idx) => {
+          const cx = w * (0.18 + idx * 0.21);
+          const cy = baseY - a.bounce;
+          const r = Math.min(34, Math.max(24, w * 0.036));
+
+          ctx.fillStyle = a.ear;
+          ctx.beginPath();
+          ctx.ellipse(cx - r * 0.55, cy - r * 0.95, r * 0.26, r * 0.58, -0.25, 0, Math.PI * 2);
+          ctx.ellipse(cx + r * 0.55, cy - r * 0.95, r * 0.26, r * 0.58, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = a.body;
+          ctx.strokeStyle = '#5D4037';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + r * 0.85, r * 0.82, r * 0.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = a.body;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#3E2723';
+          ctx.beginPath();
+          ctx.arc(cx - r * 0.28, cy - r * 0.08, 3.2, 0, Math.PI * 2);
+          ctx.arc(cx + r * 0.28, cy - r * 0.08, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(255, 138, 128, 0.55)';
+          ctx.beginPath();
+          ctx.arc(cx - r * 0.45, cy + r * 0.14, 5, 0, Math.PI * 2);
+          ctx.arc(cx + r * 0.45, cy + r * 0.14, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(a.name, cx, cy + r * 1.85);
+
+          if (a.bubbleText && a.bubbleTimer > 0) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#4CAF50';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(cx - 52, cy - r * 2.55, 104, 30, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1B5E20';
+            ctx.font = '900 14px sans-serif';
+            ctx.fillText(a.bubbleText, cx, cy - r * 2.55 + 20);
+          }
+        });
+      }
+
+      function drawEffectsLayer() {
+        for (const r of state.ripples) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, r.alpha);
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const p of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.font = p.big ? '900 22px sans-serif' : '800 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.strokeText(p.text, p.x, p.y);
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        }
+      }
+
+      // ========================================================================
+      // 9. UI・タッチ・キーボードイベント登録
+      // ========================================================================
+      document.querySelectorAll('#course-group .choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#course-group .choice-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.selectedCourseId = btn.getAttribute('data-course') || 'aiueo';
+          playMarimbaNote(392.0, 0.2, 0.1);
+        });
+      });
+
+      document.querySelectorAll('#speed-group .choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const speedId = btn.getAttribute('data-speed') || 'slow';
+          selectSpeedMode(speedId);
+        });
+      });
+
+      btnSecretAcorn.addEventListener('click', handleSecretAcornTap);
+
+      function toggleGuideVoice() {
+        state.guideVoiceOn = !state.guideVoiceOn;
+        syncGuideButtons();
+        showToast(`お手本ボイスを ${state.guideVoiceOn ? 'ON' : 'OFF'} にしたよ`);
+      }
+
+      btnGuideToggle.addEventListener('click', toggleGuideVoice);
+      btnHudGuide.addEventListener('click', toggleGuideVoice);
+
+      btnSoftBoostStart.addEventListener('click', boostSensitivityForSoftVoice);
+      btnSoftBoostHud.addEventListener('click', boostSensitivityForSoftVoice);
+
+      btnTestMic.addEventListener('click', () => {
+        enableMicrophoneSafe(true);
+      });
+
+      btnStartGame.addEventListener('click', startGameSession);
+      btnHome.addEventListener('click', returnToStartMenu);
+      btnBackMenu.addEventListener('click', returnToStartMenu);
+      btnReplay.addEventListener('click', startGameSession);
+
+      btnTouchPulse.addEventListener('click', () => {
+        ensureAudioContext();
+        state.queuedPulse = true;
+      });
+
+      btnTouchSpeak.addEventListener('click', () => {
+        const activeNote = state.notes.find((n) => !n.judged) || state.notes[state.notes.length - 1];
+        const charToRead = activeNote ? activeNote.char : (COURSES[state.selectedCourseId]?.chars[0] || 'あ');
+        speakKana(charToRead, true);
+        showToast(`🔊 「${charToRead}」のお手本を流したよ`, 1500);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && state.screen === 'playing') {
+          e.preventDefault();
+          if (!e.repeat) {
+            ensureAudioContext();
+            state.queuedPulse = true;
+          }
+        }
+      });
+
+      // ========================================================================
+      // 10. メインループ（onloadで確実に開始し、例外時も描画を維持）
+      // ========================================================================
+      function mainLoop(nowMs) {
+        try {
+          const dt = Math.min(0.05, Math.max(0.001, (nowMs - state.lastFrameMs) / 1000 || 0.016));
+          state.lastFrameMs = nowMs;
+
+          updateAudioFrame(nowMs);
+          if (state.screen === 'playing') {
+            updateGameplay(dt, nowMs);
+          }
+          updateVisualEffects(dt);
+
+          ctx.clearRect(0, 0, state.viewWidth, state.viewHeight);
+          drawForestBackground();
+          drawRhythmLaneAndNotes();
+          drawAnimalsRow();
+          drawEffectsLayer();
+        } catch (err) {
+          // 予期せぬ例外でもループを止めない
+        }
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        recomputeThreshold();
+        syncGuideButtons();
+        state.lastFrameMs = performance.now();
+        requestAnimationFrame(mainLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
